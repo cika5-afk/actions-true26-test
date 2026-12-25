@@ -1,20 +1,20 @@
 // ActionsTrue26 หน้าเว็บ (PWA) — ไม่ต้อง build ใช้ JavaScript ล้วน
-import { install } from './school.js?v=0.6.0';
-import { install as installCheck } from './check.js?v=0.6.0';
-import { installExport, installTemplates, templateBox, xbar, downloadCSV } from './export.js?v=0.6.0';
-import { install as installGood } from './good.js?v=0.6.0';
-import { install as installGate } from './gate.js?v=0.6.0';
-import { install as installStats } from './stats.js?v=0.6.0';
-import { install as installMyclass } from './myclass.js?v=0.6.0';
-import { install as installOffice } from './office.js?v=0.6.0';
-import { install as installGrades } from './grades.js?v=0.6.0';
-import { install as installTtEdit } from './ttedit.js?v=0.6.0';
-import { install as installChat } from './chat.js?v=0.6.0';
-import { makeAdminBackup } from './backup.js?v=0.6.0';
-import { install as installHeart } from './heart.js?v=0.6.0';
-import { install as installSlip } from './slip.js?v=0.6.0';
-import { install as installMore } from './more.js?v=0.6.0';
-import { install as installExtra } from './extra.js?v=0.6.0';
+import { install } from './school.js?v=0.6.1';
+import { install as installCheck } from './check.js?v=0.6.1';
+import { installExport, installTemplates, templateBox, xbar, downloadCSV } from './export.js?v=0.6.1';
+import { install as installGood } from './good.js?v=0.6.1';
+import { install as installGate } from './gate.js?v=0.6.1';
+import { install as installStats } from './stats.js?v=0.6.1';
+import { install as installMyclass } from './myclass.js?v=0.6.1';
+import { install as installOffice } from './office.js?v=0.6.1';
+import { install as installGrades } from './grades.js?v=0.6.1';
+import { install as installTtEdit } from './ttedit.js?v=0.6.1';
+import { install as installChat } from './chat.js?v=0.6.1';
+import { makeAdminBackup } from './backup.js?v=0.6.1';
+import { install as installHeart } from './heart.js?v=0.6.1';
+import { install as installSlip } from './slip.js?v=0.6.1';
+import { install as installMore } from './more.js?v=0.6.1';
+import { install as installExtra } from './extra.js?v=0.6.1';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -673,12 +673,19 @@ async function adminCodes(el) {
   });
 }
 
-async function adminHealth(el) {
-  const h = await GET('/api/admin/health');
+// ปุ่มติดตั้งของ Cloudflare ไม่คัดลอกโฟลเดอร์ .github มาให้โรงเรียน จึงต้องสร้างไฟล์ตัวอัปเดตเองหนึ่งครั้ง
+async function updaterLink(repo) {
+  const text = await fetch('/update-workflow.yml').then((r) => { if (!r.ok) throw new Error('updater'); return r.text(); });
+  return `https://github.com/${repo}/new/main?filename=.github/workflows/update-from-upstream.yml&value=${encodeURIComponent(text)}`;
+}
+
+async function adminHealth(el, refresh = false) {
+  const h = await GET(`/api/admin/health${refresh ? '?refresh=1' : ''}`);
+  const setup = h.repo ? await updaterLink(h.repo).catch(() => null) : null;
   el.innerHTML = `
     ${h.update_available ? `<div class="card" style="border-color:var(--brand)"><b>มีรุ่นใหม่ ${esc(h.latest.version)}</b> (ตอนนี้ ${esc(h.version)})
       <p class="small">${esc(h.latest.notes || '')}</p>
-      ${h.update_url ? `<a class="btn" href="${esc(h.update_url)}" target="_blank" rel="noopener">อัปเดต</a> <span class="muted small">เปิดหน้า GitHub แล้วกด Run workflow → Run workflow</span>` : '<p class="muted small">ใส่ชื่อ GitHub repo ในแท็บ "โรงเรียน" ก่อน จึงจะมีปุ่มอัปเดต</p>'}</div>` : ''}
+      ${h.update_url ? `<a class="btn" href="${esc(h.update_url)}" target="_blank" rel="noopener">อัปเดต</a> <span class="muted small">เปิดหน้า GitHub แล้วกด Run workflow → Run workflow รอ 3-5 นาที (ถ้าขึ้น 404 ให้สร้างตัวอัปเดตด้านล่างก่อน)</span>` : ''}</div>` : ''}
     <div class="card"><table>
       <tr><th>รุ่นระบบ</th><td>${esc(h.version)} ${h.update_available ? '' : '<span class="pill good">ล่าสุด</span>'}</td></tr>
       <tr><th>โครงฐานข้อมูล</th><td>${esc(h.schema || '-')}</td></tr>
@@ -689,10 +696,15 @@ async function adminHealth(el) {
       <tr><th>ค่าลับ</th><td>${h.secrets_ok ? '<span class="pill good">ครบ</span>' : '<span class="pill bad">ไม่ครบ</span>'}</td></tr>
     </table></div>
     ${h.errors.length ? `<div class="card"><h2 style="margin-top:0">ข้อผิดพลาดล่าสุด</h2><pre class="box">${h.errors.map((e) => `${esc(thaiTime(e.at))} ${esc(e.route)} ${esc(e.message)}`).join('\n')}</pre></div>` : ''}
+    <div class="card"><h2 style="margin-top:0">ตัวอัปเดต</h2>
+      ${setup ? `<p class="small">ทำครั้งเดียวหลังติดตั้ง: กดปุ่มนี้ แล้วกด <b>Commit changes</b> สีเขียวในหน้า GitHub สองครั้ง ถ้า GitHub บอกว่ามีไฟล์นี้แล้ว แปลว่าพร้อมใช้</p>
+      <a class="btn" href="${esc(setup)}" target="_blank" rel="noopener">สร้างตัวอัปเดต</a>` : '<p class="muted small">ใส่ชื่อ GitHub repo ในแท็บ "โรงเรียน" ก่อน แล้วกลับมาหน้านี้เพื่อสร้างตัวอัปเดต</p>'}
+      <div class="actions"><button type="button" id="recheck">เช็กรุ่นใหม่ตอนนี้</button></div></div>
     <div class="card"><h2 style="margin-top:0">ส่งรายงานปัญหาถึงทีมพัฒนา</h2>
       <p class="muted small">ส่งเฉพาะรุ่นระบบและข้อความผิดพลาดที่ตัดชื่อ อีเมล ตัวเลขยาวออกแล้ว ไม่มีข้อมูลนักเรียน</p>
       <form id="f"><textarea name="note" rows="3" placeholder="เล่าปัญหาสั้น ๆ (อย่าใส่ชื่อนักเรียน)"></textarea>
       <div class="actions"><button type="submit">ส่งรายงาน</button></div></form></div>`;
+  $('#recheck').onclick = (e) => { e.currentTarget.disabled = true; e.currentTarget.textContent = 'กำลังเช็ก…'; adminHealth(el, true).catch(() => adminHealth(el)); };
   $('#f') && onSubmit($('#f'), async (d, out) => {
     await api('POST', '/api/admin/report', d);
     out.className = 'out ok';

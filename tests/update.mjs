@@ -37,4 +37,6 @@ assert.equal(r.vars.SCHOOL_ONLY, '1');
 assert.deepEqual(r.triggers, nw.triggers);
 assert.ok(!existsSync(join(S, 'src/old-file.js')), 'ไฟล์ที่เลิกใช้ถูกลบ');
 assert.equal(readFileSync(join(S, '.github/workflows/update-from-upstream.yml'), 'utf8'), 'school');
+assert.equal(readFileSync(join(ROOT, 'public/update-workflow.yml'), 'utf8'), readFileSync(join(ROOT, '.github/workflows/update-from-upstream.yml'), 'utf8'), 'ไฟล์ตัวอัปเดตที่แอปแจกต้องตรงกับของจริง');
+assert.ok(encodeURIComponent(readFileSync(join(ROOT, 'public/update-workflow.yml'), 'utf8')).length < 5000, 'ลิงก์สร้างตัวอัปเดตต้องไม่ยาวเกิน');
 console.log('อัปเดตข้ามรุ่น: ค่าของโรงเรียนอยู่ครบ ผ่าน');

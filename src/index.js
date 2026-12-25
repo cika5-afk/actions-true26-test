@@ -120,7 +120,7 @@ const routes = [
   ['PUT', /^\/api\/admin\/users\/(\d+)\/status$/, (c, m) => admin.setUserStatus(c.env, c.req, c.user, Number(m[1]))],
   ['GET', '/api/admin/attendance-codes', (c) => admin.listAttendanceCodes(c.env, c.user)],
   ['PUT', '/api/admin/attendance-codes', (c) => admin.putAttendanceCodes(c.env, c.req, c.user)],
-  ['GET', '/api/admin/health', (c) => admin.health(c.env, c.user)],
+  ['GET', '/api/admin/health', (c) => admin.health(c.env, c.user, c.url)],
   ['POST', '/api/admin/report', (c) => admin.sendReport(c.env, c.req, c.user)],
   // รุ่น 0.4: ลา/สอนแทน ใบลานักเรียน เคสวินัย ชุมนุม ข่าว ธนาคารขยะ ครูเข้าแถว ระบบเสริม
   ['GET', '/api/leave', (c) => md.listLeave(c.env, c.url, c.user)],

@@ -469,14 +469,14 @@ export async function putAttendanceCodes(env, request, user) {
 }
 
 // ---------- สุขภาพระบบและอัปเดต ----------
-async function latestRelease(env) {
-  const cached = await getMeta(env.DB, 'release_cache');
+async function latestRelease(env, fresh = false) {
+  const cached = fresh ? null : await getMeta(env.DB, 'release_cache');
   if (cached) {
     const c = JSON.parse(cached);
     if (Date.now() - c.at < 12 * 3600e3) return c.data;
   }
   try {
-    const res = await fetch(env.RELEASES_URL, { cf: { cacheTtl: 3600 } });
+    const res = await fetch(env.RELEASES_URL, fresh ? { cf: { cacheTtl: 0 } } : { cf: { cacheTtl: 3600 } });
     if (!res.ok) return null;
     const data = await res.json();
     await setMeta(env.DB, 'release_cache', JSON.stringify({ at: Date.now(), data }));
@@ -492,11 +492,12 @@ const cmpVer = (a, b) => {
   return 0;
 };
 
-export async function health(env, user) {
+export async function health(env, user, url) {
   requireRole(user, 'admin');
+  const fresh = url?.searchParams.get('refresh') === '1';
   // ถามฐานข้อมูลและเช็กรุ่นล่าสุดพร้อมกัน
   const [rel, counts, errors, repo, schema, term] = await Promise.all([
-    latestRelease(env).catch(() => null),
+    latestRelease(env, fresh).catch(() => null),
     one(
       env.DB,
       `SELECT (SELECT COUNT(*) FROM students WHERE status = 'active') AS students,
@@ -515,6 +516,7 @@ export async function health(env, user) {
     schema,
     latest,
     update_available: !!(latest && cmpVer(latest.version, env.APP_VERSION) > 0),
+    repo,
     update_url: repo ? `https://github.com/${repo}/actions/workflows/update-from-upstream.yml` : null,
     term,
     counts,

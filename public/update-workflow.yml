@@ -1,0 +1,35 @@
+# อัปเดตระบบ: Actions > update > Run workflow (Cloudflare จะ deploy ต่อให้เอง)
+name: update
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'รุ่น เช่น v0.6.1 (เว้นว่าง = ล่าสุด)'
+        default: ''
+permissions:
+  contents: write
+env:
+  UPSTREAM: cika5-afk/actions-true26-test
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          V: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -n "$V" ] || V=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$UPSTREAM/releases/latest" | jq -r .tag_name)
+          [[ "$V" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version? $V"; exit 1; }
+          mkdir -p /tmp/up
+          curl -fsSL "https://github.com/$UPSTREAM/archive/refs/tags/$V.tar.gz" | tar xz -C /tmp/up --strip-components=1
+          bash /tmp/up/scripts/apply-update.sh /tmp/up "$PWD"
+          git config user.name actions-true26-updater
+          git config user.email updater@users.noreply.github.com
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "update $V"
+          git push
