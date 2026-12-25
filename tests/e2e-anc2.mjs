@@ -1618,6 +1618,45 @@ section('ความเสถียร: ตรวจสุขภาพ ล้�
   tick();
 }
 
+section('แจ้งเตือนรุ่นใหม่: เฉพาะผู้ดูแล ครั้งเดียวต่อรุ่น หายเมื่ออัปเดตแล้ว เว็บกลางล่มไม่กระทบงานอื่น');
+{
+  const oldFetch = globalThis.fetch, oldVer = env.APP_VERSION;
+  let feed = async () => new Response(JSON.stringify({ latest: { version: '9.0.0', notes: 'แก้ <b>คะแนน</b>' } }));
+  let asked = 0;
+  globalThis.fetch = async (u, o) => (String(u).startsWith(env.RELEASES_URL) ? (asked++, feed()) : oldFetch(u, o));
+  const night = async () => { let p; const q0 = counter.q; await worker.scheduled({}, env, { waitUntil: (x) => (p = x) }); await p; tick(); return counter.q - q0; };
+  const notes = () => DB.raw.prepare("SELECT n.user_id, n.title, n.entity_id, n.read_at, (SELECT COUNT(*) FROM user_roles r WHERE r.user_id = n.user_id AND r.role_key = 'admin') AS adm FROM notifications n WHERE n.kind = 'update' ORDER BY n.id").all();
+  const errs = () => DB.raw.prepare("SELECT COUNT(*) n FROM error_log WHERE route LIKE 'cron:%'").get().n;
+  const admins = DB.raw.prepare("SELECT COUNT(DISTINCT u.id) n FROM users u JOIN user_roles r ON r.user_id = u.id WHERE r.role_key = 'admin' AND u.status = 'active'").get().n;
+  const home = async (c) => ok(await call('GET', '/api/home', null, c));
+  const as = globalThis.__renderAs;
+  const e0 = errs();
+  const base = (await home(admin)).badges.unread;
+  const cost = await night();
+  assert.equal(asked, 1);
+  assert.equal(notes().length, admins, 'ผู้ดูแลทุกคนได้คนละครั้ง'); assert.ok(admins >= 1 && notes().every((n) => n.adm === 1 && n.title === 'มีรุ่นใหม่ 9.0.0'), 'เฉพาะผู้ดูแล');
+  await night(); assert.equal(notes().length, admins, 'รุ่นเดิมไม่แจ้งซ้ำ');
+  let h = await home(admin); assert.equal(h.update.version, '9.0.0'); assert.equal(h.badges.unread, base + 1);
+  for (const c of [T.T03.cookie, stu, parentCookie]) assert.equal((await home(c)).update, undefined, 'ครู นักเรียน ผู้ปกครองไม่เห็น');
+  let o = await as(admin, 'home'); assert.ok(o.includes('มีรุ่นใหม่ 9.0.0') && o.includes('ดูและอัปเดต') && o.includes('&#60;b&#62;'), 'การ์ดหน้าแรก และข้อความจากเว็บกลางไม่กลายเป็น HTML');
+  assert.ok(!(await as(T.T03.cookie, 'home')).includes('มีรุ่นใหม่'));
+  o = await as(admin, 'news', 't=noti'); assert.ok(o.includes('มีรุ่นใหม่ 9.0.0') && o.includes('#/admin?t=health'), 'แจ้งเตือนกดไปหน้าอัปเดต');
+  // เว็บกลางล่มหรือส่งข้อมูลเพี้ยน: งานคืนไม่พัง ของเดิมไม่หาย
+  for (const bad of [async () => { throw new Error('down'); }, async () => new Response('x', { status: 500 }), async () => new Response('<html>'), async () => new Response('{}')]) { feed = bad; await night(); }
+  assert.equal(notes().filter((n) => !n.read_at).length, admins); assert.equal(errs(), e0, 'ไม่มีข้อผิดพลาดจากงานคืน');
+  // มีรุ่นถัดไปก่อนอัปเดต: แจ้งรุ่นใหม่ ของเก่าถือว่าอ่านแล้ว
+  feed = async () => new Response(JSON.stringify({ latest: { version: '9.0.1' } }));
+  await night(); assert.deepEqual(notes().filter((n) => !n.read_at).map((n) => n.entity_id), Array(admins).fill('9.0.1'));
+  // อัปเดตแล้ว: หายทันทีที่เปิดหน้าแรก
+  env.APP_VERSION = '9.0.1';
+  h = await home(admin); assert.equal(h.update, undefined); assert.equal(h.badges.unread, base, 'เลขแจ้งเตือนลดทันที');
+  assert.ok(!(await as(admin, 'home')).includes('มีรุ่นใหม่'));
+  await night(); assert.equal(notes().length, admins * 2);
+  env.APP_VERSION = oldVer; globalThis.fetch = oldFetch;
+  DB.raw.prepare("DELETE FROM settings WHERE key = 'meta.release_cache'").run();
+  console.log('  คำสั่งฐานข้อมูลของงานคืนทั้งหมด:', cost);
+}
+
 // ---------------------------------------------------------------- สรุป
 const audit = DB.raw.prepare('SELECT COUNT(*) n FROM audit_log').get().n;
 const tables = Object.fromEntries(['students', 'users', 'timetable_entries', 'attendance_marks', 'good_logs', 'gate_logs', 'requests', 'substitutions', 'discipline_cases', 'clubs', 'news', 'notifications', 'waste_tx', 'inbound_events', 'staff_attendance', 'courses', 'scores', 'course_results'].map((t) => [t, DB.raw.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n]));

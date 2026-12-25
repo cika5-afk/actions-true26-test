@@ -411,7 +411,7 @@ export function install(x) {
     });
   };
   const notiLink = (r) => {
-    const go = { leave_requests: '#/leave?t=queue', substitutions: '#/leave?t=subs', student_leave_requests: '#/sleave?t=list', news: '#/news' }[r.entity];
+    const go = { leave_requests: '#/leave?t=queue', substitutions: '#/leave?t=subs', student_leave_requests: '#/sleave?t=list', news: '#/news', update: '#/admin?t=health' }[r.entity];
     return go ? `<a class="btn ghost" href="${go}">เปิด</a>` : '';
   };
 

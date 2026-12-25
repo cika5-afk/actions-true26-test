@@ -6,6 +6,7 @@ import { HttpError, json, need, readJson, isDate, todayTH, chunk, hashPassword, 
 import { voidWindowOk } from './goodness.js';
 import { addQuestBonus } from './extra.js';
 import { homeBadges } from './modules.js';
+import { releaseState, clearReleaseNotes } from './admin.js';
 
 const STAFF = (u) => u && u.kind === 'staff';
 const nowHM = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(11, 16);
@@ -40,6 +41,7 @@ export async function home(env, user) {
   const out = { user, term, today, weekday: weekdayOf(today) };
   // ทุกส่วนของหน้าแรกไม่ขึ้นต่อกัน จึงถามฐานข้อมูลพร้อมกัน
   const badges = homeBadges(db, user, term);
+  const release = STAFF(user) && user.roles.includes('admin') ? releaseState(env).catch(() => null) : null;
   if (STAFF(user)) {
     const [prof, homerooms, todayPeriods, pending] = await Promise.all([
       one(db, 'SELECT staff_code, position, (SELECT label FROM subject_groups WHERE code = group_code) AS subject_group, photo_url FROM staff_profiles WHERE user_id = ?', user.id),
@@ -85,6 +87,9 @@ export async function home(env, user) {
     out.children = await Promise.all(kids.map((k) => studentCard(db, term, k.student_id)));
   }
   out.badges = await badges;
+  const rel = await release;
+  if (rel?.update) out.update = rel.update;
+  else if (rel && out.badges.unread) out.badges.unread -= await clearReleaseNotes(env, user.id);
   return json(out);
 }
 

@@ -3,6 +3,7 @@ import { all, one, run, audit, getMeta, setMeta, rulesStmt, getRules, getSetting
 import { setPassword, createSession, createInvite, requireRole, checkPasswordStrength } from './auth.js';
 import { BASELINE, BASELINE_NAME } from './schema.js';
 import { ensureUpgrades } from './extra.js';
+import { notify } from './requests.js';
 import { GRADE_TEMPLATES, RULE_TEMPLATES, defaultSlots } from './templates.js';
 import { HttpError, json, need, readJson, safeEqual, encryptSecret, isDate, isTime, chunk, scrub } from './util.js';
 
@@ -479,7 +480,7 @@ async function latestRelease(env, fresh = false) {
     // กดเช็กเอง: เติมเวลาใน URL ให้ข้ามแคชของ Cloudflare (cacheTtl: 0 ยังได้ของเก่าที่แคชไว้ 1 ชั่วโมง)
     const target = new URL(env.RELEASES_URL);
     if (fresh) target.searchParams.set('t', Date.now());
-    const res = await fetch(target.href, fresh ? {} : { cf: { cacheTtl: 3600 } });
+    const res = await fetch(target.href, { signal: AbortSignal.timeout(8000), ...(fresh ? {} : { cf: { cacheTtl: 3600 } }) });
     if (!res.ok) return null;
     const data = await res.json();
     await setMeta(env.DB, 'release_cache', JSON.stringify({ at: Date.now(), data }));
@@ -494,6 +495,38 @@ const cmpVer = (a, b) => {
   for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
   return 0;
 };
+
+const newerThan = (rel, version) => {
+  const l = rel?.latest;
+  return l && /^\d+\.\d+\.\d+$/.test(l.version) && cmpVer(l.version, version) > 0 ? { version: l.version, notes: String(l.notes || '').slice(0, 300) } : null;
+};
+
+// งานทุกคืน: มีรุ่นใหม่ แจ้งผู้ดูแลคนละครั้งต่อรุ่น · แจ้งเตือนของรุ่นที่ผ่านไปแล้วถือว่าอ่านแล้ว
+export async function checkRelease(env) {
+  const db = env.DB;
+  const rel = await latestRelease(env, true);
+  if (!rel?.latest) return 0; // เว็บกลางไม่ตอบ คืนพรุ่งนี้เช็กใหม่
+  const up = newerThan(rel, env.APP_VERSION);
+  await run(db, "UPDATE notifications SET read_at = datetime('now') WHERE kind = 'update' AND read_at IS NULL AND entity_id <> ?", up?.version || '');
+  if (!up) return 0;
+  const ids = (await all(db, `SELECT DISTINCT r.user_id FROM user_roles r JOIN users u ON u.id = r.user_id
+     WHERE r.role_key = 'admin' AND u.kind = 'staff' AND u.status = 'active'
+       AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = u.id AND n.kind = 'update' AND n.entity_id = ?)`, up.version)).map((r) => r.user_id);
+  await notify(db, ids, 'update', `มีรุ่นใหม่ ${up.version}`, up.notes, 'update', up.version, null);
+  return ids.length;
+}
+
+// หน้าแรกของผู้ดูแล: อ่านจากผลเช็กล่าสุดในฐาน ไม่ออกเน็ต (null = ยังไม่เคยเช็ก)
+export async function releaseState(env) {
+  const cached = await getMeta(env.DB, 'release_cache');
+  if (!cached) return null;
+  const up = newerThan(JSON.parse(cached).data, env.APP_VERSION);
+  return { update: up && { ...up, current: env.APP_VERSION } };
+}
+
+// อัปเดตเป็นรุ่นล่าสุดแล้ว แจ้งเตือนเรื่องรุ่นหายทันที ไม่ต้องรอรอบคืน
+export const clearReleaseNotes = async (env, userId) =>
+  (await run(env.DB, "UPDATE notifications SET read_at = datetime('now') WHERE user_id = ? AND kind = 'update' AND read_at IS NULL", userId)).meta.changes;
 
 export async function health(env, user, url) {
   requireRole(user, 'admin');

@@ -20,7 +20,7 @@
     }
   ],
   "vars": {
-    "APP_VERSION": "0.6.4",
+    "APP_VERSION": "0.6.5",
     "RELEASES_URL": "https://raw.githubusercontent.com/cika5-afk/actions-true26-test/main/releases.json",
     "HUB_URL": ""
   },
@@ -29,7 +29,7 @@
   },
   "triggers": {
     "crons": [
-      "0 19 * * *"
+      "*/5 * * * *"
     ]
   },
   "kv_namespaces": [

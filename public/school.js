@@ -101,7 +101,7 @@ export function install(x) {
       ['#/qr', 'star', 'g-pink', 'สแกน QR ให้ความดี', true],
       ['#/registrar', 'book', 'g-teal', 'งานทะเบียน', has('registrar', 'director')],
       ['#/council', 'run', 'g-cyan', 'เวรสภานักเรียน', has('discipline', 'director')],
-      ['#/admin', 'gear', 'g-slate', 'ผู้ดูแลระบบ', has('admin')],
+      ['#/admin' + (h.update ? '?t=health' : ''), 'gear', 'g-slate', 'ผู้ดูแลระบบ', has('admin'), h.update ? 1 : 0],
       ['#/account', 'key', 'g-slate', 'บัญชีของฉัน', true],
     ].filter((a) => a[4]);
     const periods = h.today_periods || [];
@@ -110,6 +110,8 @@ export function install(x) {
       <div class="clock"><div class="t" id="clk">${now}</div><div class="d">${esc(thaiDate(h.today))}${h.term ? ` · ภาคเรียน ${h.term.term_no}/${h.term.year_be}` : ''}</div></div>
       <div class="card hello">${avatar(u.display_name, h.profile?.photo_url)}
         <div class="who"><b>สวัสดี ${esc(u.display_name)}</b><span class="muted small">${esc([h.profile?.staff_code, h.profile?.position, h.profile?.subject_group].filter(Boolean).join(' · ') || 'เลือกเมนูที่ต้องการใช้งาน')}</span></div></div>
+      ${h.update ? `<div class="card" style="border-color:var(--brand)"><b>มีรุ่นใหม่ ${esc(h.update.version)}</b> (ตอนนี้ ${esc(h.update.current)})${h.update.notes ? `<p class="small">${esc(h.update.notes)}</p>` : ''}
+        <div class="actions"><a class="btn" href="#/admin?t=health">ดูและอัปเดต</a></div></div>` : ''}
       ${!h.term ? `<div class="card"><p class="err">ยังไม่มีภาคเรียนปัจจุบัน</p>${has('admin') ? '<a class="btn" href="#/setup">ไปตั้งค่าภาคเรียน</a>' : '<p class="muted">แจ้งผู้ดูแลระบบ</p>'}</div>` : ''}
       ${h.term && (h.homerooms?.length || periods.length) ? `<div class="section-t">งานวันนี้</div><div class="today">
         ${(h.homerooms || []).map((r) => `<a href="#/check?c=${r.id}&s=0" class="${r.lineup_taken_at ? 'done' : 'due'}"><b>เข้าแถว ${esc(r.label)}</b><small>${r.lineup_taken_at ? 'เช็คแล้ว ' + esc(thaiTime(r.lineup_taken_at)) : 'ยังไม่เช็ค · ' + r.students + ' คน'}</small></a>`).join('')}

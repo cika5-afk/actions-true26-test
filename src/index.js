@@ -351,7 +351,8 @@ export default {
         .then(() => ex.attCountsNightly(env.DB)).catch(logErr('cron:att-counts'))
         .then(() => ex.pickQuestWeek(env.DB)).catch(logErr('cron:quest'))
         .then(() => ex.cleanWeekWinner(env.DB)).catch(logErr('cron:clean-week'))
-        .then(() => ex.cleanAlerts(env.DB)).catch(logErr('cron:clean-alert')),
+        .then(() => ex.cleanAlerts(env.DB)).catch(logErr('cron:clean-alert'))
+        .then(() => admin.checkRelease(env)).catch(logErr('cron:release')),
     );
   },
 };
