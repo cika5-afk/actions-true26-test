@@ -476,7 +476,10 @@ async function latestRelease(env, fresh = false) {
     if (Date.now() - c.at < 12 * 3600e3) return c.data;
   }
   try {
-    const res = await fetch(env.RELEASES_URL, fresh ? { cf: { cacheTtl: 0 } } : { cf: { cacheTtl: 3600 } });
+    // กดเช็กเอง: เติมเวลาใน URL ให้ข้ามแคชของ Cloudflare (cacheTtl: 0 ยังได้ของเก่าที่แคชไว้ 1 ชั่วโมง)
+    const target = new URL(env.RELEASES_URL);
+    if (fresh) target.searchParams.set('t', Date.now());
+    const res = await fetch(target.href, fresh ? {} : { cf: { cacheTtl: 3600 } });
     if (!res.ok) return null;
     const data = await res.json();
     await setMeta(env.DB, 'release_cache', JSON.stringify({ at: Date.now(), data }));
