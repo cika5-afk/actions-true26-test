@@ -1,0 +1,61 @@
+# อัปเดตระบบของโรงเรียนเป็นรุ่นใหม่จาก repo ต้นทาง
+# วิธีใช้: แท็บ Actions → "อัปเดตจากต้นทาง" → Run workflow → Run workflow
+# หลัง push เสร็จ Cloudflare (Workers Builds) จะย้ายโครงฐานข้อมูลและ deploy ให้อัตโนมัติ
+name: อัปเดตจากต้นทาง
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'รุ่นที่ต้องการ เช่น v0.2.0 (เว้นว่าง = รุ่นล่าสุด)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+env:
+  UPSTREAM: cika5-afk/actions-true26-test
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: หารุ่นที่จะอัปเดต
+        id: v
+        env:
+          WANT: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="$WANT"
+          if [ -z "$V" ]; then
+            V=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$UPSTREAM/releases/latest" | jq -r .tag_name)
+          fi
+          if ! echo "$V" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::รุ่นไม่ถูกต้อง: $V"; exit 1
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: ดาวน์โหลดโค้ดรุ่นใหม่
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          mkdir -p /tmp/up
+          curl -fsSL "https://github.com/$UPSTREAM/archive/refs/tags/$V.tar.gz" | tar xz -C /tmp/up --strip-components=1
+
+      # ขั้นตอนอยู่ในรุ่นใหม่ที่ดาวน์โหลดมา จึงแก้ตัวอัปเดตได้โดยโรงเรียนไม่ต้องแก้ไฟล์นี้
+      - name: แทนที่โค้ด (เก็บค่าของโรงเรียนใน wrangler.json ไว้)
+        run: bash /tmp/up/scripts/apply-update.sh /tmp/up "$PWD"
+
+      - name: บันทึกและส่งขึ้น GitHub
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          git config user.name "actions-true26-updater"
+          git config user.email "updater@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "เป็นรุ่นนี้อยู่แล้ว"; exit 0; fi
+          git commit -m "อัปเดตเป็น $V"
+          git push

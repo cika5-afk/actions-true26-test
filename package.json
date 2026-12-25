@@ -1,0 +1,37 @@
+{
+  "name": "actions-true26",
+  "version": "0.6.0",
+  "private": true,
+  "description": "ActionsTrue26 ระบบโรงเรียน (เช็กชื่อ ความดี ตารางสอน) บน Cloudflare Workers + D1",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "test": "node --no-warnings tests/bootstrap.mjs . && node --no-warnings tests/smoke-school.mjs . && node --no-warnings tests/smoke-unified.mjs . && node --no-warnings tests/e2e-anc2.mjs . && node --no-warnings tests/migrate-sheets.mjs . && node --no-warnings tests/update.mjs ."
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "cloudflare": {
+    "label": "ActionsTrue26",
+    "products": [
+      "Workers",
+      "D1",
+      "KV"
+    ],
+    "bindings": {
+      "SETUP_CODE": {
+        "description": "รหัสติดตั้งที่ได้จาก actions.samadio.com (ใช้ยืนยันตัวผู้ดูแลตอนเปิดระบบครั้งแรก)"
+      },
+      "APP_SECRET": {
+        "description": "ตัวอักษรสุ่มอย่างน้อย 32 ตัว ใช้เข้ารหัสค่าลับในระบบ ห้ามเปลี่ยนหลังใช้งานจริง"
+      },
+      "DB": {
+        "description": "ฐานข้อมูลของโรงเรียน (สร้างให้อัตโนมัติ)"
+      },
+      "KV": {
+        "description": "ที่เก็บไฟล์สำรองทุกคืน รูป และไฟล์แนบ (สร้างให้อัตโนมัติ ใช้ฟรี)"
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# ค่าลับที่ต้องกรอกตอนกดปุ่ม Deploy to Cloudflare
+# SETUP_CODE = รหัสติดตั้งที่ได้รับทางอีเมลจาก actions.samadio.com
+SETUP_CODE=
+# APP_SECRET = ตัวอักษรสุ่มอย่างน้อย 32 ตัว (สร้างได้ที่หน้าติดตั้งของ actions.samadio.com)
+APP_SECRET=

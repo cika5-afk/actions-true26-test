@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eef2ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Actions</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css?v=0.6.0">
+</head>
+<body>
+  <header class="top">
+    <a href="#/home" id="hdrBack" class="hb-back" hidden aria-label="กลับหน้าแรก" title="กลับหน้าแรก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a>
+    <a href="#/home" class="brand"><img src="/icon.svg" alt="" width="32" height="32"><span class="bt"><b>Actions<i>True26</i></b><small id="sync" title="แตะเพื่อส่งข้อมูลที่ค้างและรีเฟรช">✓ พร้อมใช้งาน</small></span></a>
+    <span id="school-name" class="hb-school"></span>
+    <span id="net" class="net" hidden></span>
+    <nav id="nav" class="hb-tools" hidden>
+      <a href="#/check" class="hb hb-tt" data-staff title="ตารางสอน / เช็คชื่อ" aria-label="ตารางสอน / เช็คชื่อ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2"/></svg></a>
+      <a href="#/good" class="hb hb-good" data-staff title="ธนาคารความดี" aria-label="ธนาคารความดี"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11.5 8.6 8.2a2.2 2.2 0 0 1 3.1-3.1l.3.3.3-.3a2.2 2.2 0 0 1 3.1 3.1z"/><path d="M3 15.5h3l3.5 2.5h5.2a1.6 1.6 0 0 0 0-3.2H11M6 20.5v-8h2.5l3.5 1.6"/></svg></a>
+      <button type="button" class="hb hb-ref" id="hdrRefresh" title="รีเฟรชข้อมูล" aria-label="รีเฟรชข้อมูล"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+      <a href="#/home" class="hb hb-menu" title="เมนูหลัก" aria-label="เมนูหลัก"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg></a>
+      <span class="hb-me-wrap"><button type="button" class="hb-me" id="hdrMe" aria-haspopup="menu" title="บัญชีของฉัน">?</button>
+        <div class="hb-menu-pop" id="hdrMenu" hidden role="menu">
+          <div class="hb-mhead" id="hdrMeHead"></div>
+          <a href="#/account" role="menuitem">👤 บัญชีของฉัน</a>
+          <a href="#/admin" role="menuitem" data-role="admin">⚙️ ผู้ดูแลระบบ</a>
+          <button type="button" role="menuitem" id="hdrLogout">🚪 ออกจากระบบ</button>
+        </div></span>
+    </nav>
+  </header>
+  <main id="app"><p class="muted">กำลังโหลด…</p></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js?v=0.6.0"></script>
+</body>
+</html>
