@@ -20,7 +20,7 @@
     }
   ],
   "vars": {
-    "APP_VERSION": "0.6.1",
+    "APP_VERSION": "0.6.2",
     "RELEASES_URL": "https://raw.githubusercontent.com/cika5-afk/actions-true26-test/main/releases.json",
     "HUB_URL": ""
   },
