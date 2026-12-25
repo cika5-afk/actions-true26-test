@@ -1,6 +1,6 @@
 // เก็บหน้าเว็บไว้ใช้ตอนออฟไลน์ (ไม่เก็บ /api)
-const CACHE = 'at26-shell-v0.6.3';
-const SHELL = ['/', '/index.html', '/app.js?v=0.6.3', '/school.js?v=0.6.3', '/check.js?v=0.6.3', '/export.js?v=0.6.3', '/good.js?v=0.6.3', '/gate.js?v=0.6.3', '/stats.js?v=0.6.3', '/myclass.js?v=0.6.3', '/office.js?v=0.6.3', '/grades.js?v=0.6.3', '/ttedit.js?v=0.6.3', '/chat.js?v=0.6.3', '/backup.js?v=0.6.3', '/heart.js?v=0.6.3', '/slip.js?v=0.6.3', '/more.js?v=0.6.3', '/extra.js?v=0.6.3', '/vendor/qrcode.mjs', '/site.html', '/style.css?v=0.6.3', '/manifest.webmanifest', '/icon.svg'];
+const CACHE = 'at26-shell-v0.6.4';
+const SHELL = ['/', '/index.html', '/app.js?v=0.6.4', '/school.js?v=0.6.4', '/check.js?v=0.6.4', '/export.js?v=0.6.4', '/good.js?v=0.6.4', '/gate.js?v=0.6.4', '/stats.js?v=0.6.4', '/myclass.js?v=0.6.4', '/office.js?v=0.6.4', '/grades.js?v=0.6.4', '/ttedit.js?v=0.6.4', '/chat.js?v=0.6.4', '/backup.js?v=0.6.4', '/heart.js?v=0.6.4', '/slip.js?v=0.6.4', '/more.js?v=0.6.4', '/extra.js?v=0.6.4', '/vendor/qrcode.mjs', '/site.html', '/style.css?v=0.6.4', '/manifest.webmanifest', '/icon.svg'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(
   caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),

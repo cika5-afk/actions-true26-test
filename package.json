@@ -1,6 +1,6 @@
 {
   "name": "actions-true26",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "private": true,
   "description": "ActionsTrue26 ระบบโรงเรียน (เช็กชื่อ ความดี ตารางสอน) บน Cloudflare Workers + D1",
   "type": "module",
